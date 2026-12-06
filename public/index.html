@@ -8,299 +8,39 @@
   <script src="/socket.io/socket.io.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
   <style>
-    :root {
-      --primary: #8b5cf6;
-      --accent: #f43f5e;
-      --gold: #fbbf24;
-      --glass: rgba(17, 24, 39, 0.78);
-      --glass-border: rgba(255, 255, 255, 0.15);
-      --text: #f8fafc;
-    }
-
+    :root { --primary: #8b5cf6; --gold: #fbbf24; --glass: rgba(17, 24, 39, 0.85); --text: #f8fafc; }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Outfit', sans-serif; -webkit-tap-highlight-color: transparent; }
-
-    body {
-      background: #090d16;
-      color: var(--text);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      overflow-x: hidden;
-      position: relative;
-    }
-
-    .bg-orbs {
-      position: fixed;
-      inset: 0;
-      z-index: -1;
-      overflow: hidden;
-      background: radial-gradient(circle at 50% 0%, #1e1b4b 0%, #090d16 70%);
-    }
-    .orb {
-      position: absolute;
-      border-radius: 50%;
-      filter: blur(80px);
-      opacity: 0.45;
-      animation: float 12s infinite alternate ease-in-out;
-    }
-    .orb-1 { width: 350px; height: 350px; background: #7c3aed; top: -50px; left: -80px; }
-    .orb-2 { width: 300px; height: 300px; background: #ec4899; bottom: -50px; right: -50px; animation-delay: -4s; }
-    .orb-3 { width: 250px; height: 250px; background: #06b6d4; top: 40%; left: 50%; animation-delay: -8s; }
-
-    @keyframes float {
-      0% { transform: translate(0, 0) scale(1); }
-      100% { transform: translate(30px, 40px) scale(1.15); }
-    }
-
-    header {
-      width: 100%;
-      max-width: 920px;
-      padding: 1rem 1.25rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      z-index: 10;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 1.5rem;
-      font-weight: 900;
-      background: linear-gradient(135deg, #fff 20%, #c084fc 60%, #f472b6 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-
-    .conn-dot {
-      width: 10px; height: 10px; border-radius: 50%; background: #ef4444; display: inline-block; margin-right: 6px;
-    }
-    .conn-dot.online { background: #10b981; box-shadow: 0 0 10px #10b981; }
-
-    .container {
-      width: 100%;
-      max-width: 920px;
-      padding: 0.5rem 1rem 2rem;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-    }
-
-    .glass-panel {
-      background: var(--glass);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1px solid var(--glass-border);
-      border-radius: 28px;
-      padding: 1.75rem;
-      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
-      animation: popIn 0.35s ease-out;
-    }
-
-    @keyframes popIn {
-      0% { opacity: 0; transform: scale(0.95) translateY(10px); }
-      100% { opacity: 1; transform: scale(1) translateY(0); }
-    }
-
+    body { background: radial-gradient(circle at 50% 0%, #1e1b4b 0%, #090d16 75%); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; align-items: center; }
+    header { width: 100%; max-width: 900px; padding: 1rem 1.25rem; display: flex; justify-content: space-between; align-items: center; }
+    .brand { font-size: 1.45rem; font-weight: 900; background: linear-gradient(135deg, #fff, #c084fc, #f472b6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .status-chip { font-size: 0.75rem; font-weight: 700; padding: 4px 10px; border-radius: 99px; background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid #ef4444; }
+    .status-chip.online { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border-color: #10b981; }
+    .container { width: 100%; max-width: 900px; padding: 0.5rem 1rem 2rem; flex: 1; display: flex; flex-direction: column; justify-content: center; }
+    .glass-panel { background: var(--glass); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.14); border-radius: 28px; padding: 1.5rem; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.7); }
     .input-group { margin-bottom: 1rem; }
-    .input-group label { display: block; font-size: 0.85rem; color: #94a3b8; margin-bottom: 0.4rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
-
-    input {
-      width: 100%;
-      padding: 0.95rem 1.1rem;
-      border-radius: 16px;
-      background: rgba(15, 23, 42, 0.85);
-      border: 2px solid rgba(255,255,255,0.12);
-      color: white;
-      font-size: 1.05rem;
-      font-weight: 600;
-      outline: none;
-    }
+    .input-group label { display: block; font-size: 0.8rem; color: #94a3b8; margin-bottom: 0.4rem; font-weight: 700; text-transform: uppercase; }
+    input { width: 100%; padding: 0.9rem 1rem; border-radius: 16px; background: rgba(15, 23, 42, 0.9); border: 2px solid rgba(255,255,255,0.15); color: white; font-size: 1rem; font-weight: 600; outline: none; }
     input:focus { border-color: #a855f7; }
-
-    .game-grid-selector {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-      gap: 10px;
-      margin-bottom: 1.2rem;
-    }
-    .game-tile {
-      background: rgba(255,255,255,0.06);
-      border: 2px solid rgba(255,255,255,0.08);
-      border-radius: 18px;
-      padding: 0.9rem 0.5rem;
-      text-align: center;
-      cursor: pointer;
-      transition: 0.2s;
-    }
-    .game-tile.selected {
-      background: linear-gradient(135deg, rgba(139, 92, 246, 0.4), rgba(236, 72, 153, 0.4));
-      border-color: #d946ef;
-      transform: scale(1.03);
-    }
+    .game-grid-selector { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin-bottom: 1.2rem; }
+    .game-tile { background: rgba(255,255,255,0.06); border: 2px solid rgba(255,255,255,0.1); border-radius: 18px; padding: 0.85rem 0.5rem; text-align: center; cursor: pointer; transition: 0.2s; }
+    .game-tile.selected { background: linear-gradient(135deg, rgba(139, 92, 246, 0.45), rgba(236, 72, 153, 0.45)); border-color: #d946ef; transform: scale(1.03); }
     .game-tile .icon { font-size: 2rem; display: block; margin-bottom: 4px; }
     .game-tile .title { font-size: 0.85rem; font-weight: 800; }
-
-    .btn {
-      width: 100%;
-      padding: 1rem;
-      border-radius: 16px;
-      border: none;
-      font-size: 1.05rem;
-      font-weight: 800;
-      color: white;
-      cursor: pointer;
-      background: linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%);
-      box-shadow: 0 10px 25px -5px rgba(236, 72, 153, 0.5);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-    }
+    .btn { width: 100%; padding: 1rem; border-radius: 16px; border: none; font-size: 1.05rem; font-weight: 800; color: white; cursor: pointer; background: linear-gradient(135deg, #8b5cf6, #ec4899); box-shadow: 0 10px 25px -5px rgba(236, 72, 153, 0.5); }
     .btn:active { transform: scale(0.97); }
     .btn-secondary { background: rgba(255,255,255,0.1); box-shadow: none; border: 1px solid rgba(255,255,255,0.15); }
-    .btn-bot { background: linear-gradient(135deg, #0ea5e9, #3b82f6); box-shadow: 0 8px 20px -5px rgba(59, 130, 246, 0.5); margin-bottom: 0.75rem; }
-
+    .btn-bot { background: linear-gradient(135deg, #0ea5e9, #3b82f6); margin-bottom: 0.75rem; }
     .hidden { display: none !important; }
-
-    .voice-pill {
-      padding: 0.55rem 1rem;
-      border-radius: 99px;
-      border: 1px solid rgba(255,255,255,0.2);
-      background: rgba(255,255,255,0.08);
-      color: white;
-      font-weight: 700;
-      font-size: 0.85rem;
-      cursor: pointer;
-    }
+    .voice-pill { padding: 0.45rem 0.9rem; border-radius: 99px; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08); color: white; font-weight: 700; font-size: 0.8rem; cursor: pointer; }
     .voice-pill.active { background: #10b981; border-color: #34d399; }
-
-    .code-box {
-      background: rgba(0,0,0,0.4);
-      border: 2px dashed #a855f7;
-      border-radius: 20px;
-      padding: 1rem;
-      text-align: center;
-      margin: 1rem 0;
-      cursor: pointer;
-    }
+    .code-box { background: rgba(0,0,0,0.45); border: 2px dashed #a855f7; border-radius: 20px; padding: 1rem; text-align: center; margin: 1rem 0; cursor: pointer; }
     .code-box span { font-size: 2.2rem; font-weight: 900; letter-spacing: 6px; color: #e879f9; }
-    .player-card {
-      background: rgba(255,255,255,0.06);
-      padding: 0.85rem 1.2rem;
-      border-radius: 14px;
-      margin-bottom: 0.6rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-weight: 700;
-    }
-
+    .player-card { background: rgba(255,255,255,0.07); padding: 0.85rem 1.2rem; border-radius: 14px; margin-bottom: 0.6rem; display: flex; justify-content: space-between; font-weight: 700; }
     .scoreboard { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 1rem; }
-    .player-badge {
-      background: rgba(255,255,255,0.07);
-      padding: 0.45rem 0.9rem;
-      border-radius: 99px;
-      font-size: 0.9rem;
-      font-weight: 700;
-      border: 2px solid transparent;
-    }
-    .player-badge.turn {
-      border-color: var(--gold);
-      background: rgba(251, 191, 36, 0.2);
-    }
-
-    .status-banner {
-      text-align: center;
-      font-size: 1.25rem;
-      font-weight: 800;
-      color: var(--gold);
-      margin-bottom: 1.2rem;
-      min-height: 1.8rem;
-    }
-
-    /* JOGO DO GALO */
-    .ttt-board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; max-width: 330px; margin: 0 auto; }
-    .ttt-cell {
-      aspect-ratio: 1; background: rgba(255,255,255,0.07); border-radius: 20px;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 3.5rem; font-weight: 900; cursor: pointer;
-    }
-    .ttt-cell.X { color: #38bdf8; }
-    .ttt-cell.O { color: #f472b6; }
-    .ttt-cell.win { background: rgba(16, 185, 129, 0.3); border: 2px solid #10b981; }
-
-    /* PEDRA PAPEL TESOURA */
-    .rps-arena { display: flex; justify-content: center; gap: 1.2rem; margin: 2rem 0; }
-    .rps-choice {
-      width: 95px; height: 95px; border-radius: 50%;
-      background: rgba(255,255,255,0.1); border: 2px solid rgba(255,255,255,0.15);
-      font-size: 3rem; cursor: pointer;
-    }
-
-    /* MEMÓRIA */
-    .mem-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; max-width: 380px; margin: 0 auto; perspective: 1000px; }
-    .mem-card { aspect-ratio: 1; position: relative; transform-style: preserve-3d; transition: transform 0.5s; cursor: pointer; }
-    .mem-card.flipped, .mem-card.matched { transform: rotateY(180deg); }
-    .mem-face { position: absolute; inset: 0; border-radius: 16px; display: flex; align-items: center; justify-content: center; backface-visibility: hidden; font-size: 2.2rem; }
-    .mem-front { background: linear-gradient(135deg, #6366f1, #a855f7); color: rgba(255,255,255,0.6); font-size: 1.5rem; font-weight: 900; }
-    .mem-back { background: #f8fafc; transform: rotateY(180deg); }
-    .mem-card.matched .mem-back { background: #d1fae5; border: 3px solid #10b981; }
-
-    /* QUIZ */
-    .quiz-btn {
-      width: 100%; padding: 1rem 1.2rem; margin-bottom: 0.7rem;
-      border-radius: 16px; background: rgba(255,255,255,0.08);
-      border: 2px solid rgba(255,255,255,0.1); color: white;
-      font-size: 1rem; font-weight: 700; text-align: left; cursor: pointer;
-    }
-    .quiz-btn.selected { border-color: #a855f7; background: rgba(168, 85, 247, 0.3); }
-    .quiz-btn.correct { background: #10b981 !important; }
-    .quiz-btn.wrong { background: #ef4444 !important; }
-
-    /* UNO */
-    .uno-opponents { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 1rem; }
-    .uno-opp-badge { background: rgba(0,0,0,0.35); padding: 6px 12px; border-radius: 12px; font-size: 0.85rem; border: 1px solid rgba(255,255,255,0.1); }
-    .uno-opp-badge.active { border-color: var(--gold); color: var(--gold); }
-    .uno-center { display: flex; justify-content: center; align-items: center; gap: 1.8rem; margin: 1.2rem 0; }
-    .uno-card {
-      width: 74px; height: 110px; border-radius: 14px; position: relative;
-      display: flex; align-items: center; justify-content: center;
-      font-weight: 900; font-size: 1.7rem; color: white;
-      border: 4px solid white; box-shadow: 0 10px 20px rgba(0,0,0,0.5);
-      cursor: pointer; user-select: none; flex-shrink: 0;
-    }
-    .uno-card span { position: relative; z-index: 2; text-shadow: 2px 2px 0 rgba(0,0,0,0.4); }
-    .uno-card.red { background: #ef4444; }
-    .uno-card.blue { background: #3b82f6; }
-    .uno-card.green { background: #10b981; }
-    .uno-card.yellow { background: #f59e0b; }
-    .uno-card.wild { background: conic-gradient(#ef4444 0deg 90deg, #3b82f6 90deg 180deg, #eab308 180deg 270deg, #10b981 270deg 360deg); }
-    .uno-card.deck { background: #1e293b; border-color: #94a3b8; font-size: 0.85rem; text-align: center; }
-    .uno-hand { display: flex; gap: 8px; overflow-x: auto; padding: 18px 8px 10px; justify-content: flex-start; }
-    @media (min-width: 640px) { .uno-hand { justify-content: center; flex-wrap: wrap; } }
-    .wild-modal { display: flex; gap: 12px; justify-content: center; margin: 10px 0; background: rgba(0,0,0,0.5); padding: 10px; border-radius: 99px; }
-    .color-btn { width: 42px; height: 42px; border-radius: 50%; border: 3px solid white; cursor: pointer; }
-
-    #toast {
-      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
-      background: #ef4444; color: white; padding: 12px 24px; border-radius: 99px;
-      font-weight: 800; box-shadow: 0 10px 25px rgba(239, 68, 68, 0.5); z-index: 999;
-      text-align: center; max-width: 90%;
-    }
-  </style>
-</head>
-<body>
-  <div class="bg-orbs">
-    <div class="orb orb-1"></div>
-    <div class="orb orb-2"></div>
-    <div class="orb orb-3"></div>
-  </div>
-
-  <header>
-    <div class="brand"><span id="connDot" class="conn-dot"></span>✨ Jogos da Leonor</div>
-    <button id="voiceBtn" class="voice-pill hidden" onclick="toggleMic()">🎤 Voz Off</button>
-  </header>
+    .player-badge { background: rgba(255,255,255,0.08); padding: 0.4rem 0.9rem; border-radius: 99px; font-size: 0.9rem; font-weight: 700; border: 2px solid transparent; }
+    .player-badge.turn { border-color: var(--gold); background: rgba(251, 191, 36, 0.2); }
+    .status-banner { text-align: center; font-size: 1.2rem; font-weight: 800; color: var(--gold); margin-bottom: 1.2rem; }
+    .ttt-board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; max-width: 320px; margin: 0 auto; }
+    .ttt-cell { aspect-ratio: 1; background: rgba(255,255,255,0.08); border-radius: 20px; display: flex; align-items: center; justify-content: center; font-size: 3.2rem; font-weight: 900; cursor: pointer; }
+    .ttt-cell.X { color: #38bdf8; } .ttt-cell.O { color: #f472b6; }
+    .ttt-cell.win { background: rgba(16, 185, 129, 0.3); border: 2px solid #10b981
