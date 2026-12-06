@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Jogos da Leonor</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#0984e3">
+<script src="/socket.io/socket.io.js">
+socket.on('chat', (data) => {
+  if (data.name === 'Sistema' && data.text.includes('palavrão')) {
+    const overlay = document.getElementById('warningOverlay');
+    // Extract player name if possible - we'll improve server side
+    overlay.textContent = data.text;
+    overlay.classList.add('show');
+    setTimeout(() => overlay.classList.remove('show'), 4000);
+  }
+  // Also add to chat if there's a chat area
+  const chatEl = document.getElementById('chatMessages');
+  if (chatEl) {
+    chatEl.innerHTML += `<div><b>${data.name}:</b> ${data.text}</div>`;
+    chatEl.scrollTop = chatEl.scrollHeight;
+  }
+});
+
+socket.on('warning', (data) => {
+  const overlay = document.getElementById('warningOverlay');
+  if (overlay) {
+    overlay.innerHTML = `⚠️<br>${data.player}<br>disse um palavrão!<br><small>-${data.points} pontos</small>`;
+    overlay.classList.add('show');
+    setTimeout(() => overlay.classList.remove('show'), 4500);
+  }
+});
+
+// Reconhecimento de voz para filtro de palavrões
+let recognition = null;
+function startVoiceFilter() {
+  if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+    console.log('Reconhecimento de voz não suportado');
+    return;
+  }
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recognition = new SpeechRecognition();
+  recognition.lang = 'pt-PT';
+  recognition.continuous = true;
+  recognition.interimResults = false;
+
+  recognition.onresult = (event) => {
+    const last = event.results.length - 1;
+    const transcript = event.results[last][0].transcript.trim();
+    if (transcript) {
+      socket.emit('voiceText', { text: transcript });
+    }
+  };
+
+  recognition.onerror = (e) => console.log('Voz error:', e.error);
+  recognition.onend = () => {
+    // Restart if still in game/room
+    if (document.getElementById('game').classList.contains('active') || document.getElementById('lobby').classList.contains('active')) {
+      try { recognition.start(); } catch(e) {}
+    }
+  };
+
+  try { recognition.start(); } catch(e) {}
+}
+
+// Start voice filter when entering room
+const originalShowLobby = showLobby;
+showLobby = function(d) {
+  originalShowLobby(d);
+  setTimeout(startVoiceFilter, 1500);
+};
+</script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: linear-gradient(160deg, #0f2027 0%, #203a43 50%, #2c5364 100%); color: #fff; min-height: 100vh; }
+.screen { display: none; min-height: 100vh; padding: 16px; }
+.screen.active { display: flex; flex-direction: column; }
+h1 { text-align: center; font-size: 1.9rem; margin: 8px 0 12px; text-shadow: 0 2px 8px rgba(0,0,0,0.4); }
+button, input { font-size: 1rem; padding: 12px 14px; border: none; border-radius: 12px; margin: 5px 0; }
+button { background: #0984e3; color: white; cursor: pointer; font-weight: 600; transition: transform 0.1s; }
+button:active { transform: scale(0.97); }
+input { background: #1a3a4a; color: white; width: 100%; max-width: 300px; text-align: center; }
+.menu-box { max-width: 420px; margin: auto; text-align: center; background: rgba(0,0,0,0.35); padding: 20px; border-radius: 18px; }
+.games-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
+.game-btn { background: linear-gradient(135deg, #0984e3, #0652DD); padding: 18px 8px; border-radius: 12px; font-size: 0.95rem; }
+.room-code { font-size: 1.7rem; letter-spacing: 3px; background: #000; padding: 10px; border-radius: 10px; margin: 10px 0; font-weight: bold; }
+.players { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin: 10px 0; }
+.player { background: #1a3a4a; padding: 6px 12px; border-radius: 20px; font-size: 0.85rem; }
+.player.you { background: #0984e3; }
+.status { text-align: center; margin: 10px; font-size: 1.05rem; min-height: 1.5em; }
+
+.board-galo { display: grid; grid-template-columns: repeat(3, 78px); gap: 6px; margin: 16px auto; }
+.cell-galo { width: 78px; height: 78px; background: #1a3a4a; border-radius: 10px; font-size: 2.4rem; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.board-c4 { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; max-width: 340px; margin: 12px auto; background: #0a3d62; padding: 6px; border-radius: 12px; }
+.cell-c4 { aspect-ratio: 1; background: #1e6091; border-radius: 50%; cursor: pointer; }
+.cell-c4.R { background: #e74c3c; }
+.cell-c4.Y { background: #f1c40f; }
+.board-mem { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-width: 320px; margin: 12px auto; }
+.card-mem { aspect-ratio: 1; background: #0984e3; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.9rem; cursor: pointer; }
+.card-mem.flipped, .card-mem.matched { background: #1a3a4a; }
+.ppt-buttons { display: flex; gap: 10px; justify-content: center; margin: 18px 0; flex-wrap: wrap; }
+.ppt-btn { font-size: 1.5rem; padding: 18px 22px; min-width: 90px; }
+.quiz-options button { display: block; width: 100%; max-width: 320px; margin: 7px auto; text-align: left; padding: 12px 16px; }
+.scores { text-align: center; margin: 8px; font-size: 0.9rem; opacity: 0.9; }
+
+.warning-overlay {
+  display: none;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: linear-gradient(135deg, #ff416c, #ff4b2b);
+  color: white;
+  padding: 28px 36px;
+  border-radius: 20px;
+  font-size: 1.4rem;
+  font-weight: bold;
+  text-align: center;
+  z-index: 9999;
+  box-shadow: 0 15px 50px rgba(255, 65, 108, 0.6);
+  max-width: 90%;
+  border: 4px solid #fff;
+}
+.warning-overlay.show {
+  display: block;
+  animation: bounceIn 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55), shake 0.5s 0.6s;
+}
+@keyframes bounceIn {
+  0% { transform: translate(-50%, -50%) scale(0.3); opacity: 0; }
+  50% { transform: translate(-50%, -50%) scale(1.1); }
+  70% { transform: translate(-50%, -50%) scale(0.9); }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
+@keyframes shake {
+  0%, 100% { transform: translate(-50%, -50%) rotate(0deg); }
+  20% { transform: translate(-50%, -50%) rotate(-8deg); }
+  40% { transform: translate(-50%, -50%) rotate(8deg); }
+  60% { transform: translate(-50%, -50%) rotate(-5deg); }
+  80% { transform: translate(-50%, -50%) rotate(5deg); }
+}
+</style>
+</head>
+<body>
+<div id="warningOverlay" class="warning-overlay"></div>
+
+<div id="menu" class="screen active">
+  <h1>Jogos da Leonor</h1>
+  <div class="menu-box">
+    <input id="nameInput" placeholder="O teu nome" maxlength="12">
+    <button onclick="createRoom()">Criar Sala</button>
+    <div style="margin:10px 0;color:#aaa;">— ou —</div>
+    <input id="roomInput" placeholder="Código da sala" maxlength="6" style="text-transform:uppercase;">
+    <button onclick="joinRoom()">Entrar na Sala</button>
+  </div>
+</div>
+
+<div id="lobby" class="screen">
+  <h1>Sala</h1>
+  <div class="menu-box">
+    <p>Código da sala:</p>
+    <div class="room-code" id="roomCode"></div>
+    <div id="lobbyPlayers" class="players"></div>
+    <p style="margin:12px 0 6px;">Escolhe um jogo:</p>
+    <div class="games-grid">
+      <button class="game-btn" onclick="selectGame('galo')">Jogo do Galo</button>
+      <button class="game-btn" onclick="selectGame('ppt')">Pedra Papel Tesoura</button>
+      <button class="game-btn" onclick="selectGame('conecta4')">4 em Linha</button>
+      <button class="game-btn" onclick="selectGame('memoria')">Memória</button>
+      <button class="game-btn" onclick="selectGame('quiz')">Quiz</button>
+      <button class="game-btn" onclick="selectGame('uno')">UNO</button>
+    </div>
+  </div>
+</div>
+
+<div id="game" class="screen">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+    <button onclick="backToLobby()" style="background:#555;padding:8px 12px;">← Voltar</button>
+    <span id="gameTitle" style="font-weight:600;font-size:1.1rem;"></span>
+  </div>
+  <div id="gameArea"></div>
+  <div class="status" id="status"></div>
+  <div class="scores" id="scores"></div>
+</div>
+
+<script>
+const socket = io();
+let myId, myName, roomCode, isHost = false;
+let currentGame = null, gameData = null;
+
+socket.on('connect', () => myId = socket.id);
+
+function createRoom() {
+  myName = document.getElementById('nameInput').value.trim() || 'Jogador';
+  socket.emit('createRoom', { name: myName });
+}
+function joinRoom() {
+  myName = document.getElementById('nameInput').value.trim() || 'Jogador';
+  const code = document.getElementById('roomInput').value.trim().toUpperCase();
+  if (!code) return alert('Escreve o código');
+  socket.emit('joinRoom', { code, name: myName });
+}
+
+socket.on('roomCreated', d => { isHost = true; showLobby(d); });
+socket.on('joined', d => showLobby(d));
+socket.on('lobbyUpdate', p => updateLobby(p));
+socket.on('error', m => alert(m));
+
+function showLobby(d) {
+  roomCode = d.code;
+  document.getElementById('menu').classList.remove('active');
+  document.getElementById('lobby').classList.add('active');
+  document.getElementById('roomCode').textContent = roomCode;
+  updateLobby(d.players);
+}
+function updateLobby(players) {
+  const sorted = [...players].sort((a,b) => (b.points||0) - (a.points||0));
+  document.getElementById('lobbyPlayers').innerHTML = sorted.map((p, i) => {
+    const rank = p.rank || 'Iniciante';
+    const pts = p.points || 0;
+    return `<div class="player ${p.id===myId?'you':''}">${i+1}. ${p.name} <small>(${rank} • ${pts} pts)</small></div>`;
+  }).join('');
+}
+
+function selectGame(game) {
+  if (!isHost) return alert('Só o anfitrião pode escolher o jogo');
+  socket.emit('selectGame', { game });
+}
+
+socket.on('gameSelected', ({ game, gameData: gd }) => { currentGame = game; gameData = gd; showGame(); });
+socket.on('gameUpdate', ({ gameData: gd }) => { gameData = gd; renderGame(); });
+
+function showGame() {
+  document.getElementById('lobby').classList.remove('active');
+  document.getElementById('game').classList.add('active');
+  const titles = { galo:'Jogo do Galo', ppt:'Pedra Papel Tesoura', conecta4:'4 em Linha', memoria:'Memória', quiz:'Quiz', uno:'UNO' };
+  document.getElementById('gameTitle').textContent = titles[currentGame] || currentGame;
+  renderGame();
+}
+function backToLobby() {
+  document.getElementById('game').classList.remove('active');
+  document.getElementById('lobby').classList.add('active');
+}
+
+function myPlayerIndex() {
+  if (!gameData?.players) return -1;
+  return gameData.players.findIndex(p => p.id === myId);
+}
+function isMyTurn() {
+  return myPlayerIndex() === (gameData?.turn ?? -1);
+}
+
+function renderScores() {
+  if (!gameData?.scores) return '';
+  return Object.entries(gameData.scores).map(([id, s]) => {
+    const name = gameData.players.find(p => p.id === id)?.name || 'Jogador';
+    return `${name}: ${s}`;
+  }).join(' | ');
+}
+
+function renderGame() {
+  const area = document.getElementById('gameArea');
+  const status = document.getElementById('status');
+  const scoresEl = document.getElementById('scores');
+  if (!gameData) return;
+
+  scoresEl.textContent = renderScores();
+
+  if (currentGame === 'galo') {
+    area.innerHTML = `<div class="board-galo">${gameData.board.map((v,i) => `<div class="cell-galo" onclick="playGalo(${i})">${v||''}</div>`).join('')}</div>`;
+    status.textContent = gameData.winner ? (gameData.winner === 'Empate' ? 'Empate!' : `Vencedor: ${gameData.winner}`) : (isMyTurn() ? 'É a tua vez!' : 'Vez do adversário');
+  }
+  else if (currentGame === 'conecta4') {
+    let html = '<div class="board-c4">';
+    for (let r=0; r<6; r++) for (let c=0; c<7; c++) html += `<div class="cell-c4 ${gameData.board[r][c]||''}" onclick="playC4(${c})"></div>`;
+    area.innerHTML = html + '</div>';
+    status.textContent = gameData.winner ? (gameData.winner==='Empate'?'Empate!':`Vencedor: ${gameData.winner}`) : (isMyTurn()?'É a tua vez!':'Vez do adversário');
+  }
+  else if (currentGame === 'ppt') {
+    area.innerHTML = `
+      <div class="ppt-buttons">
+        <button class="ppt-btn" onclick="playPPT('pedra')">✊<br>Pedra</button>
+        <button class="ppt-btn" onclick="playPPT('papel')">✋<br>Papel</button>
+        <button class="ppt-btn" onclick="playPPT('tesoura')">✌️<br>Tesoura</button>
+      </div>
+      <p style="text-align:center;">Ronda ${gameData.round}</p>
+    `;
+    status.textContent = gameData.lastResult?.tie ? 'Empate nesta ronda!' : '';
+  }
+  else if (currentGame === 'memoria') {
+    area.innerHTML = `<div class="board-mem">${gameData.cards.map((c,i) => {
+      const show = gameData.flipped.includes(i) || gameData.matched.includes(i);
+      return `<div class="card-mem ${show?'flipped':''} ${gameData.matched.includes(i)?'matched':''}" onclick="playMem(${i})">${show ? c.symbol : '?'}</div>`;
+    }).join('')}</div>`;
+    const themeNames = {animais:'Animais', frutas:'Frutas', escola:'Escola', portugal:'Portugal', numeros:'Números'};
+    const themeText = gameData.theme ? 'Tema: ' + (themeNames[gameData.theme] || gameData.theme) + ' — ' : '';
+    status.textContent = themeText + (gameData.winner ? 'Jogo terminado!' : (isMyTurn() ? 'É a tua vez!' : 'Vez do outro jogador'));
+  }
+  else if (currentGame === 'quiz') {
+    if (gameData.finished) {
+      const ranking = Object.entries(gameData.scores).sort((a,b) => b[1]-a[1]);
+      area.innerHTML = '<h3 style="text-align:center;margin-bottom:12px;">Resultado Final</h3>' + 
+        ranking.map(([id,s], i) => {
+          const name = gameData.players.find(p=>p.id===id)?.name || 'Jogador';
+          return `<p style="text-align:center;font-size:1.1rem;margin:4px;">${i+1}. ${name} — ${s} pontos</p>`;
+        }).join('');
+      status.textContent = '';
+    } else {
+      const q = gameData.questions[gameData.questionIndex];
+      area.innerHTML = `
+        <h3 style="text-align:center;margin:12px 0;font-size:1.15rem;">${q.q}</h3>
+        <div class="quiz-options">
+          ${q.options.map((op,i) => `<button onclick="playQuiz(${i})">${op}</button>`).join('')}
+        </div>
+      `;
+      status.textContent = `Pergunta ${gameData.questionIndex + 1} de ${gameData.questions.length}`;
+    }
+  }
+  else {
+    area.innerHTML = '<p style="text-align:center;margin-top:40px;">Este jogo está a ser preparado.</p>';
+  }
+}
+
+function playGalo(i) { if (isMyTurn() && !gameData.winner) socket.emit('gameMove', { index: i }); }
+function playC4(c) { if (isMyTurn() && !gameData.winner) socket.emit('gameMove', { col: c }); }
+function playPPT(choice) { socket.emit('gameMove', { choice }); }
+function playMem(i) { if (isMyTurn()) socket.emit('gameMove', { index: i }); }
+function playQuiz(ans) { socket.emit('gameMove', { answer: ans }); }
+
+socket.on('chat', (data) => {
+  if (data.name === 'Sistema' && data.text.includes('palavrão')) {
+    const overlay = document.getElementById('warningOverlay');
+    // Extract player name if possible - we'll improve server side
+    overlay.textContent = data.text;
+    overlay.classList.add('show');
+    setTimeout(() => overlay.classList.remove('show'), 4000);
+  }
+  // Also add to chat if there's a chat area
+  const chatEl = document.getElementById('chatMessages');
+  if (chatEl) {
+    chatEl.innerHTML += `<div><b>${data.name}:</b> ${data.text}</div>`;
+    chatEl.scrollTop = chatEl.scrollHeight;
+  }
+});
+
+socket.on('warning', (data) => {
+  const overlay = document.getElementById('warningOverlay');
+  if (overlay) {
+    overlay.innerHTML = `⚠️<br>${data.player}<br>disse um palavrão!<br><small>-${data.points} pontos</small>`;
+    overlay.classList.add('show');
+    setTimeout(() => overlay.classList.remove('show'), 4500);
+  }
+});
+
+// Reconhecimento de voz para filtro de palavrões
+let recognition = null;
+function startVoiceFilter() {
+  if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+    console.log('Reconhecimento de voz não suportado');
+    return;
+  }
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recognition = new SpeechRecognition();
+  recognition.lang = 'pt-PT';
+  recognition.continuous = true;
+  recognition.interimResults = false;
+
+  recognition.onresult = (event) => {
+    const last = event.results.length - 1;
+    const transcript = event.results[last][0].transcript.trim();
+    if (transcript) {
+      socket.emit('voiceText', { text: transcript });
+    }
+  };
+
+  recognition.onerror = (e) => console.log('Voz error:', e.error);
+  recognition.onend = () => {
+    // Restart if still in game/room
+    if (document.getElementById('game').classList.contains('active') || document.getElementById('lobby').classList.contains('active')) {
+      try { recognition.start(); } catch(e) {}
+    }
+  };
+
+  try { recognition.start(); } catch(e) {}
+}
+
+// Start voice filter when entering room
+const originalShowLobby = showLobby;
+showLobby = function(d) {
+  originalShowLobby(d);
+  setTimeout(startVoiceFilter, 1500);
+};
+</script>
+</body>
+</html>
