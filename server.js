@@ -2,12 +2,34 @@ const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
 const path = require('path');
+const fs = require('fs');
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server, { cors: { origin: "*" } });
+const io = new Server(server, {
+  cors: { origin: "*", methods: ["GET", "POST"] },
+  transports: ['websocket', 'polling']
+});
 
-app.use(express.static(path.join(__dirname, 'public')));
+// Deteta automaticamente onde está o index.html (na pasta public ou na raiz)
+const publicPath = path.join(__dirname, 'public');
+const rootHtml = path.join(__dirname, 'index.html');
+const publicHtml = path.join(publicPath, 'index.html');
+
+if (fs.existsSync(publicPath)) {
+  app.use(express.static(publicPath));
+}
+app.use(express.static(__dirname));
+
+app.get('/', (req, res) => {
+  if (fs.existsSync(publicHtml)) {
+    res.sendFile(publicHtml);
+  } else if (fs.existsSync(rootHtml)) {
+    res.sendFile(rootHtml);
+  } else {
+    res.status(404).send('<h1>Erro: Ficheiro index.html não encontrado no repositório!</h1>');
+  }
+});
 
 const QUIZ_QUESTIONS = [
   { q: "Qual é o maior planeta do Sistema Solar?", options: ["Terra", "Júpiter", "Saturno", "Marte"], a: 1 },
@@ -95,7 +117,6 @@ io.on('connection', (socket) => {
     socket.to(roomCode).emit('userConnectedVoice', socket.id);
   });
 
-  // Adicionar Bot para jogar sozinho ou preencher sala
   socket.on('addBot', () => {
     const room = rooms[socket.roomCode];
     if (!room || room.players[0].id !== socket.id || room.status !== 'waiting') return;
@@ -111,12 +132,10 @@ io.on('connection', (socket) => {
     io.to(room.code).emit('roomUpdated', room);
   });
 
-  // WebRTC Voice
   socket.on('webrtcOffer', ({ to, offer }) => io.to(to).emit('webrtcOffer', { from: socket.id, offer }));
   socket.on('webrtcAnswer', ({ to, answer }) => io.to(to).emit('webrtcAnswer', { from: socket.id, answer }));
   socket.on('webrtcIceCandidate', ({ to, candidate }) => io.to(to).emit('webrtcIceCandidate', { from: socket.id, candidate }));
 
-  // Iniciar Jogo
   socket.on('startGame', () => {
     const room = rooms[socket.roomCode];
     if (!room) return;
@@ -160,35 +179,30 @@ io.on('connection', (socket) => {
     triggerBotTurn(room);
   });
 
-  // 1. Jogo do Galo
   socket.on('tttMove', (index) => {
     const room = rooms[socket.roomCode];
     if (!room || room.gameType !== 'tictactoe' || room.status !== 'playing') return;
     processTTTMove(room, socket.id, index);
   });
 
-  // 2. Pedra Papel Tesoura
   socket.on('rpsChoice', (choice) => {
     const room = rooms[socket.roomCode];
     if (!room || room.gameType !== 'rps' || room.status !== 'playing') return;
     processRPSChoice(room, socket.id, choice);
   });
 
-  // 3. Memória
   socket.on('memoryFlip', (cardIndex) => {
     const room = rooms[socket.roomCode];
     if (!room || room.gameType !== 'memory' || room.status !== 'playing') return;
     processMemoryFlip(room, socket.id, cardIndex);
   });
 
-  // 4. Quiz
   socket.on('quizAnswer', (optionIndex) => {
     const room = rooms[socket.roomCode];
     if (!room || room.gameType !== 'quiz' || room.status !== 'playing') return;
     processQuizAnswer(room, socket.id, optionIndex);
   });
 
-  // 5. UNO
   socket.on('unoPlayCard', ({ cardIndex, chosenColor }) => {
     const room = rooms[socket.roomCode];
     if (!room || room.gameType !== 'uno' || room.status !== 'playing') return;
@@ -227,8 +241,6 @@ io.on('connection', (socket) => {
     }
   });
 });
-
-// --- LÓGICA PROCESSADA E BOTS ---
 
 function processTTTMove(room, playerId, index) {
   if (room.state.winner) return;
@@ -506,4 +518,4 @@ function emitGameState(room) {
 }
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => console.log(`✨ Jogos da Leonor a correr em http://localhost:${PORT}`));
+server.listen(PORT, '0.0.0.0', () => console.log(`✨ Jogos da Leonor a correr na porta ${PORT}`));
