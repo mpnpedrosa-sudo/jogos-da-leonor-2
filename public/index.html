@@ -6,122 +6,121 @@
 <title>Jogos da Leonor</title>
 <script src="/socket.io/socket.io.js"></script>
 <style>
-* { box-sizing: border-box; }
-body { font-family: 'Segoe UI', Arial, sans-serif; background: linear-gradient(135deg, #0f2027, #203a43); color: white; margin: 0; padding: 15px; text-align: center; min-height: 100vh; }
-button { background: #0984e3; color: white; border: none; padding: 12px 18px; margin: 6px; border-radius: 10px; font-size: 15px; cursor: pointer; font-weight: 600; }
-button:active { transform: scale(0.97); }
-input { padding: 12px; margin: 6px; border-radius: 10px; border: none; font-size: 15px; }
-.screen { display: none; } .active { display: block; }
-h1 { font-size: 2rem; margin-bottom: 10px; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', system-ui, sans-serif; background: linear-gradient(135deg, #0f2027, #203a43, #2c5364); color: white; min-height: 100vh; }
+.screen { display: none; min-height: 100vh; padding: 20px; } .active { display: flex; flex-direction: column; align-items: center; }
+h1 { font-size: 2.2rem; margin: 15px 0; text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
+button { background: #0984e3; color: white; border: none; padding: 14px 22px; margin: 8px; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+button:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(9,132,227,0.4); }
+input { padding: 12px 16px; margin: 8px; border-radius: 12px; border: none; font-size: 16px; width: 220px; text-align: center; }
+.room-code { font-size: 1.8rem; letter-spacing: 3px; background: rgba(0,0,0,0.4); padding: 10px 20px; border-radius: 10px; margin: 10px; }
+.players { margin: 10px; font-size: 1.1rem; }
 
-/* UNO */
-.uno-hand { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 15px 0; }
-.uno-card {
-  width: 70px; height: 100px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
-  font-size: 1.4rem; font-weight: bold; color: white; cursor: pointer; box-shadow: 0 4px 8px rgba(0,0,0,0.3);
-  border: 3px solid white;
-}
-.red { background: #e74c3c; }
-.blue { background: #3498db; }
-.green { background: #2ecc71; }
-.yellow { background: #f1c40f; color: #333; }
+/* Animações */
+@keyframes pop { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.card-anim { animation: pop 0.3s ease; }
 
-/* Galo */
-.board { display: grid; grid-template-columns: repeat(3, 90px); gap: 8px; margin: 20px auto; }
-.cell { width: 90px; height: 90px; background: rgba(255,255,255,0.1); border-radius: 12px; font-size: 2.5rem; display: flex; align-items: center; justify-content: center; cursor: pointer; }
-
-/* Memória */
-.mem { display: grid; grid-template-columns: repeat(4, 70px); gap: 8px; margin: 20px auto; }
-.mcard { width: 70px; height: 70px; background: #0984e3; border-radius: 10px; font-size: 2rem; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.uno-card { width: 75px; height: 110px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: bold; margin: 6px; cursor: pointer; box-shadow: 0 6px 12px rgba(0,0,0,0.3); border: 4px solid white; transition: transform 0.2s; }
+.uno-card:hover { transform: translateY(-10px); }
+.red { background: #e74c3c; } .blue { background: #3498db; } .green { background: #2ecc71; } .yellow { background: #f1c40f; color: #333; }
 </style>
 </head>
 <body>
 
 <div id="menu" class="screen active">
   <h1>Jogos da Leonor</h1>
-  <input id="name" placeholder="O teu nome"><br>
-  <button onclick="create()">Criar Sala</button><br>
-  <input id="code" placeholder="Código da sala" style="text-transform:uppercase"><br>
-  <button onclick="join()">Entrar na Sala</button>
+  <input id="name" placeholder="O teu nome">
+  <button onclick="create()">Criar Sala</button>
+  <div style="margin:15px;color:#aaa;">— ou —</div>
+  <input id="code" placeholder="Código" style="text-transform:uppercase">
+  <button onclick="join()">Entrar</button>
 </div>
 
 <div id="lobby" class="screen">
-  <h2>Sala: <span id="rc"></span></h2>
-  <div id="pl" style="margin:10px 0;font-size:1.1rem;"></div>
+  <h1>Sala</h1>
+  <div class="room-code" id="rc"></div>
+  <div class="players" id="pl"></div>
   <button onclick="sel('uno')">UNO</button>
   <button onclick="sel('galo')">Jogo do Galo</button>
   <button onclick="sel('memoria')">Memória</button>
   <button onclick="sel('quiz')">Quiz</button>
   <button onclick="sel('ppt')">Pedra Papel Tesoura</button>
+  <br><br>
+  <button onclick="toggleVoice()" id="voiceBtn" style="background:#00b894;">🎤 Ativar Voz</button>
 </div>
 
 <div id="game" class="screen">
-  <h2 id="gt"></h2>
+  <h2 id="gt" style="margin-bottom:15px;"></h2>
   <div id="ga"></div>
-  <p id="st" style="font-size:1.1rem;margin:10px;"></p>
-  <button onclick="back()" style="background:#555;">← Voltar</button>
+  <button onclick="back()" style="background:#555;margin-top:20px;">← Voltar</button>
 </div>
 
 <script>
-const s = io();
-let host = false, cg = null;
+const socket = io();
+let isHost = false, localStream = null;
 
-function create(){ s.emit('createRoom',{name:document.getElementById('name').value||'Jogador'}); }
-function join(){ s.emit('joinRoom',{code:document.getElementById('code').value.toUpperCase(),name:document.getElementById('name').value||'Jogador'}); }
-s.on('roomCreated',d=>{host=true;lobby(d);});
-s.on('joined',d=>lobby(d));
-s.on('lobbyUpdate',p=>document.getElementById('pl').innerHTML=p.map(x=>x.name).join(' • '));
+function create() { socket.emit('createRoom', { name: document.getElementById('name').value || 'Jogador' }); }
+function join() { socket.emit('joinRoom', { code: document.getElementById('code').value.toUpperCase(), name: document.getElementById('name').value || 'Jogador' }); }
 
-function lobby(d){
+socket.on('roomCreated', d => { isHost = true; showLobby(d); });
+socket.on('joined', d => showLobby(d));
+socket.on('lobbyUpdate', p => document.getElementById('pl').textContent = p.map(x => x.name).join(' • '));
+
+function showLobby(d) {
   document.getElementById('menu').classList.remove('active');
   document.getElementById('lobby').classList.add('active');
-  document.getElementById('rc').textContent=d.code;
+  document.getElementById('rc').textContent = d.code;
 }
-function sel(g){
-  if(!host) return alert('Só o anfitrião');
-  cg=g;
+function sel(g) {
+  if (!isHost) return alert('Só o anfitrião');
   document.getElementById('lobby').classList.remove('active');
   document.getElementById('game').classList.add('active');
-  const n={uno:'UNO',galo:'Jogo do Galo',memoria:'Memória',quiz:'Quiz',ppt:'Pedra Papel Tesoura'};
-  document.getElementById('gt').textContent=n[g]||g;
-  render();
+  const names = { uno: 'UNO', galo: 'Jogo do Galo', memoria: 'Memória', quiz: 'Quiz', ppt: 'Pedra Papel Tesoura' };
+  document.getElementById('gt').textContent = names[g];
+  renderGame(g);
 }
-function back(){
+function back() {
   document.getElementById('game').classList.remove('active');
   document.getElementById('lobby').classList.add('active');
 }
-function render(){
-  const a=document.getElementById('ga'), st=document.getElementById('st');
-  if(cg==='uno'){
-    a.innerHTML=`
-      <p>Carta no centro:</p>
-      <div class="uno-card red">7</div>
-      <p style="margin-top:15px;">As tuas cartas:</p>
-      <div class="uno-hand">
-        <div class="uno-card blue" onclick="alert('Jogaste!')">3</div>
-        <div class="uno-card green" onclick="alert('Jogaste!')">+2</div>
-        <div class="uno-card yellow" onclick="alert('Jogaste!')">5</div>
-        <div class="uno-card red" onclick="alert('Jogaste!')">9</div>
+function renderGame(g) {
+  const a = document.getElementById('ga');
+  if (g === 'uno') {
+    a.innerHTML = `
+      <p>Carta atual</p>
+      <div class="uno-card red card-anim">7</div>
+      <p style="margin:15px 0 5px;">As tuas cartas</p>
+      <div>
+        <div class="uno-card blue card-anim" onclick="alert('Jogaste!')">3</div>
+        <div class="uno-card green card-anim" onclick="alert('Jogaste!')">+2</div>
+        <div class="uno-card yellow card-anim" onclick="alert('Jogaste!')">5</div>
       </div>
-      <button onclick="alert('Compraste uma carta')">Comprar Carta</button>
+      <button onclick="alert('Compraste carta')" style="margin-top:10px;">Comprar</button>
     `;
-    st.textContent='É a tua vez!';
+  } else if (g === 'galo') {
+    a.innerHTML = '<div style="display:grid;grid-template-columns:repeat(3,80px);gap:8px;margin:20px auto;">' + 
+      Array(9).fill(0).map((_,i) => `<div style="width:80px;height:80px;background:rgba(255,255,255,0.1);border-radius:10px;font-size:2rem;display:flex;align-items:center;justify-content:center;cursor:pointer;" onclick="alert('Casa ${i+1}')"></div>`).join('') + '</div>';
+  } else {
+    a.innerHTML = `<p style="font-size:1.3rem;margin-top:30px;">${g.toUpperCase()} iniciado!</p>`;
   }
-  else if(cg==='galo'){
-    a.innerHTML='<div class="board">'+Array(9).fill(0).map((_,i)=>`<div class="cell" onclick="alert('Casa ${i+1}')"></div>`).join('')+'</div>';
-    st.textContent='Clica numa casa';
-  }
-  else if(cg==='memoria'){
-    a.innerHTML='<div class="mem">'+Array(16).fill(0).map(()=>`<div class="mcard" onclick="this.textContent='🐶'">?</div>`).join('')+'</div>';
-    st.textContent='Encontra os pares';
-  }
-  else if(cg==='quiz'){
-    a.innerHTML='<h3>Qual é a capital de Portugal?</h3><button onclick="alert(\'Correto!\')">Lisboa</button><button onclick="alert(\'Errado\')">Porto</button><button onclick="alert(\'Errado\')">Coimbra</button>';
-    st.textContent='Escolhe a resposta correta';
-  }
-  else if(cg==='ppt'){
-    a.innerHTML='<button style="font-size:2rem;padding:20px" onclick="alert(\'Pedra\')">✊</button><button style="font-size:2rem;padding:20px" onclick="alert(\'Papel\')">✋</button><button style="font-size:2rem;padding:20px" onclick="alert(\'Tesoura\')">✌️</button>';
-    st.textContent='Escolhe a tua jogada';
+}
+
+async function toggleVoice() {
+  const btn = document.getElementById('voiceBtn');
+  if (!localStream) {
+    try {
+      localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      btn.textContent = '🎤 Voz Ativa';
+      btn.style.background = '#e74c3c';
+      alert('Microfone ativado! (versão básica)');
+    } catch (e) {
+      alert('Não foi possível aceder ao microfone');
+    }
+  } else {
+    localStream.getTracks().forEach(t => t.stop());
+    localStream = null;
+    btn.textContent = '🎤 Ativar Voz';
+    btn.style.background = '#00b894';
   }
 }
 </script>
