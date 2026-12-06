@@ -1,7 +1,8 @@
+// package.json
 {
   "name": "jogos-da-leonor",
   "version": "1.0.0",
-  "description": "Jogos da Leonor - UNO Multiplayer com voz",
+  "description": "Plataforma de jogos multiplayer com chat de voz WebRTC",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
