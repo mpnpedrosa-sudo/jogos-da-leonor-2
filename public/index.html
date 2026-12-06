@@ -6,83 +6,81 @@
 <title>Jogos da Leonor</title>
 <script src="/socket.io/socket.io.js"></script>
 <style>
-body{font-family:Arial,sans-serif;background:#1a1a2e;color:#fff;margin:0;padding:20px;text-align:center}
-button{background:#e94560;color:#fff;border:none;padding:12px 18px;margin:6px;border-radius:8px;font-size:16px;cursor:pointer}
-input{padding:10px;margin:6px;border-radius:8px;border:none}
-.screen{display:none}.screen.active{display:block}
-.games{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:400px;margin:15px auto}
+body{font-family:Arial;background:#1a1a2e;color:white;text-align:center;padding:15px}
+button{background:#0984e3;color:white;border:none;padding:12px 16px;margin:5px;border-radius:8px;font-size:15px}
+input{padding:10px;margin:5px;border-radius:8px}
+.screen{display:none}.active{display:block}
+.board{display:grid;grid-template-columns:repeat(3,90px);gap:6px;margin:20px auto;width:max-content}
+.cell{width:90px;height:90px;background:#16213e;border-radius:10px;font-size:2.5rem;display:flex;align-items:center;justify-content:center;cursor:pointer}
 </style>
 </head>
 <body>
 
 <div id="menu" class="screen active">
   <h1>Jogos da Leonor</h1>
-  <input id="name" placeholder="O teu nome"><br>
-  <button onclick="createRoom()">Criar Sala</button><br><br>
-  <input id="code" placeholder="Código da sala" style="text-transform:uppercase"><br>
-  <button onclick="joinRoom()">Entrar na Sala</button>
+  <input id="name" placeholder="Nome"><br>
+  <button onclick="create()">Criar Sala</button><br>
+  <input id="code" placeholder="Código" style="text-transform:uppercase"><br>
+  <button onclick="join()">Entrar</button>
 </div>
 
 <div id="lobby" class="screen">
-  <h2>Sala: <span id="roomCode"></span></h2>
-  <div id="players"></div>
-  <div class="games">
-    <button onclick="select('uno')">UNO</button>
-    <button onclick="select('galo')">Jogo do Galo</button>
-    <button onclick="select('ppt')">Pedra Papel Tesoura</button>
-    <button onclick="select('conecta4')">4 em Linha</button>
-    <button onclick="select('memoria')">Memória</button>
-    <button onclick="select('quiz')">Quiz</button>
-  </div>
+  <h2>Sala: <span id="rc"></span></h2>
+  <div id="pl"></div><br>
+  <button onclick="sel('galo')">Jogo do Galo</button>
+  <button onclick="sel('quiz')">Quiz</button>
+  <button onclick="sel('uno')">UNO</button>
+  <button onclick="sel('memoria')">Memória</button>
 </div>
 
 <div id="game" class="screen">
-  <h2 id="gameTitle">Jogo</h2>
-  <div id="gameArea"></div>
-  <button onclick="back()">← Voltar à Sala</button>
+  <h2 id="gt"></h2>
+  <div id="ga"></div>
+  <p id="st"></p>
+  <button onclick="back()">Voltar</button>
 </div>
 
 <script>
-const socket = io();
-let isHost = false, roomCode = '';
+const s = io();
+let host = false, gd = null, cg = null;
 
-function createRoom() {
-  const name = document.getElementById('name').value.trim() || 'Jogador';
-  socket.emit('createRoom', { name });
-}
-function joinRoom() {
-  const name = document.getElementById('name').value.trim() || 'Jogador';
-  const code = document.getElementById('code').value.trim().toUpperCase();
-  if (code) socket.emit('joinRoom', { code, name });
-}
+function create(){ s.emit('createRoom',{name:document.getElementById('name').value||'Jogador'}); }
+function join(){ s.emit('joinRoom',{code:document.getElementById('code').value.toUpperCase(),name:document.getElementById('name').value||'Jogador'}); }
 
-socket.on('roomCreated', d => { isHost = true; showLobby(d); });
-socket.on('joined', d => showLobby(d));
-socket.on('lobbyUpdate', players => {
-  document.getElementById('players').innerHTML = players.map(p => p.name).join(' • ');
-});
-socket.on('error', msg => alert(msg));
+s.on('roomCreated',d=>{host=true;lobby(d);});
+s.on('joined',d=>lobby(d));
+s.on('lobbyUpdate',p=>document.getElementById('pl').innerHTML=p.map(x=>x.name).join(' • '));
 
-function showLobby(d) {
-  roomCode = d.code;
+function lobby(d){
   document.getElementById('menu').classList.remove('active');
   document.getElementById('lobby').classList.add('active');
-  document.getElementById('roomCode').textContent = roomCode;
+  document.getElementById('rc').textContent=d.code;
 }
-function select(game) {
-  if (!isHost) return alert('Só o anfitrião pode escolher o jogo');
-  socket.emit('selectGame', { game });
-}
-socket.on('gameSelected', d => {
+function sel(g){ if(host) s.emit('selectGame',{game:g}); else alert('Só o anfitrião'); }
+s.on('gameSelected',d=>{ cg=d.game; gd=d.gameData; show(); });
+s.on('update',d=>{ gd=d; render(); });
+
+function show(){
   document.getElementById('lobby').classList.remove('active');
   document.getElementById('game').classList.add('active');
-  document.getElementById('gameTitle').textContent = d.game.toUpperCase();
-  document.getElementById('gameArea').innerHTML = '<p>Jogo iniciado!<br>Diverte-te!</p>';
-});
-function back() {
+  document.getElementById('gt').textContent=cg.toUpperCase();
+  render();
+}
+function back(){
   document.getElementById('game').classList.remove('active');
   document.getElementById('lobby').classList.add('active');
 }
+function render(){
+  const a = document.getElementById('ga');
+  const st = document.getElementById('st');
+  if(cg==='galo' && gd){
+    a.innerHTML = '<div class="board">'+gd.board.map((v,i)=>`<div class="cell" onclick="mv(${i})">${v||''}</div>`).join('')+'</div>';
+    st.textContent = gd.winner ? (gd.winner==='Empate'?'Empate!':'Vencedor: '+gd.winner) : 'A jogar...';
+  } else {
+    a.innerHTML = '<p>Jogo '+cg+' iniciado</p>';
+  }
+}
+function mv(i){ s.emit('move',{i}); }
 </script>
 </body>
 </html>
