@@ -19,14 +19,14 @@ function generateRoomCode() {
 io.on('connection', (socket) => {
   socket.on('createRoom', ({ name }) => {
     const code = generateRoomCode();
-    const room = { code, hostId: socket.id, players: [{ id: socket.id, name }], currentGame: null, gameData: null };
+    const room = { code, hostId: socket.id, players: [{ id: socket.id, name }], currentGame: null };
     rooms.set(code, room);
     socket.join(code);
     socket.emit('roomCreated', { code, players: room.players });
   });
 
   socket.on('joinRoom', ({ code, name }) => {
-    const room = rooms.get((code||'').toUpperCase());
+    const room = rooms.get((code || '').toUpperCase());
     if (!room) return socket.emit('error', 'Sala não encontrada');
     room.players.push({ id: socket.id, name });
     socket.join(room.code);
@@ -38,15 +38,19 @@ io.on('connection', (socket) => {
     const room = findRoom(socket.id);
     if (!room || room.hostId !== socket.id) return;
     room.currentGame = game;
-    room.gameData = createGame(game);
-    io.to(room.code).emit('gameSelected', { game, gameData: room.gameData });
+    io.to(room.code).emit('gameStart', { game });
   });
 
-  socket.on('move', (data) => {
+  socket.on('chat', ({ text }) => {
     const room = findRoom(socket.id);
-    if (!room || !room.gameData) return;
-    handleMove(room, socket.id, data);
-    io.to(room.code).emit('update', room.gameData);
+    if (!room) return;
+    const p = room.players.find(x => x.id === socket.id);
+    if (p) io.to(room.code).emit('chat', { name: p.name, text });
+  });
+
+  // Sinalização simples para voz (WebRTC)
+  socket.on('voice-signal', (data) => {
+    socket.to(data.to).emit('voice-signal', { from: socket.id, signal: data.signal });
   });
 
   socket.on('disconnect', () => {
@@ -55,7 +59,10 @@ io.on('connection', (socket) => {
       if (i !== -1) {
         room.players.splice(i, 1);
         if (room.players.length === 0) rooms.delete(code);
-        else io.to(code).emit('lobbyUpdate', room.players);
+        else {
+          if (room.hostId === socket.id) room.hostId = room.players[0].id;
+          io.to(code).emit('lobbyUpdate', room.players);
+        }
         break;
       }
     }
@@ -67,28 +74,5 @@ function findRoom(id) {
   return null;
 }
 
-function createGame(type) {
-  if (type === 'galo') return { board: Array(9).fill(null), turn: 0, winner: null };
-  if (type === 'quiz') return { q: 0, scores: {} };
-  return { type };
-}
-
-function handleMove(room, playerId, data) {
-  const g = room.gameData;
-  const idx = room.players.findIndex(p => p.id === playerId);
-  if (room.currentGame === 'galo' && !g.winner && g.board[data.i] === null && idx === g.turn) {
-    g.board[data.i] = idx === 0 ? 'X' : 'O';
-    g.winner = checkWinner(g.board);
-    if (!g.winner) g.turn = 1 - g.turn;
-  }
-}
-
-function checkWinner(b) {
-  const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-  for (const [a,b,c] of lines) if (b[a] && b[a]===b[b] && b[a]===b[c]) return b[a];
-  if (b.every(x => x)) return 'Empate';
-  return null;
-}
-
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => console.log('A correr na porta ' + PORT));
+server.listen(PORT, () => console.log('Jogos da Leonor na porta ' + PORT));
