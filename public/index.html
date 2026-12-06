@@ -8,7 +8,7 @@
   <script src="/socket.io/socket.io.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
   <style>
-    :root { --primary: #8b5cf6; --gold: #fbbf24; --glass: rgba(17, 24, 39, 0.85); --text: #f8fafc; }
+    :root { --primary: #8b5cf6; --gold: #fbbf24; --glass: rgba(17, 24, 39, 0.88); --text: #f8fafc; }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Outfit', sans-serif; -webkit-tap-highlight-color: transparent; }
     body { background: radial-gradient(circle at 50% 0%, #1e1b4b 0%, #090d16 75%); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; align-items: center; }
     header { width: 100%; max-width: 900px; padding: 1rem 1.25rem; display: flex; justify-content: space-between; align-items: center; }
@@ -16,7 +16,7 @@
     .status-chip { font-size: 0.75rem; font-weight: 700; padding: 4px 10px; border-radius: 99px; background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid #ef4444; }
     .status-chip.online { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border-color: #10b981; }
     .container { width: 100%; max-width: 900px; padding: 0.5rem 1rem 2rem; flex: 1; display: flex; flex-direction: column; justify-content: center; }
-    .glass-panel { background: var(--glass); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.14); border-radius: 28px; padding: 1.5rem; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.7); }
+    .glass-panel { background: var(--glass); border: 1px solid rgba(255,255,255,0.14); border-radius: 28px; padding: 1.5rem; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.7); }
     .input-group { margin-bottom: 1rem; }
     .input-group label { display: block; font-size: 0.8rem; color: #94a3b8; margin-bottom: 0.4rem; font-weight: 700; text-transform: uppercase; }
     input { width: 100%; padding: 0.9rem 1rem; border-radius: 16px; background: rgba(15, 23, 42, 0.9); border: 2px solid rgba(255,255,255,0.15); color: white; font-size: 1rem; font-weight: 600; outline: none; }
@@ -43,4 +43,303 @@
     .ttt-board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; max-width: 320px; margin: 0 auto; }
     .ttt-cell { aspect-ratio: 1; background: rgba(255,255,255,0.08); border-radius: 20px; display: flex; align-items: center; justify-content: center; font-size: 3.2rem; font-weight: 900; cursor: pointer; }
     .ttt-cell.X { color: #38bdf8; } .ttt-cell.O { color: #f472b6; }
-    .ttt-cell.win { background: rgba(16, 185, 129, 0.3); border: 2px solid #10b981
+    .ttt-cell.win { background: rgba(16, 185, 129, 0.3); border: 2px solid #10b981; }
+    .rps-arena { display: flex; justify-content: center; gap: 1rem; margin: 2rem 0; }
+    .rps-choice { width: 90px; height: 90px; border-radius: 50%; background: rgba(255,255,255,0.1); border: 2px solid rgba(255,255,255,0.15); font-size: 2.8rem; cursor: pointer; }
+    .mem-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-width: 360px; margin: 0 auto; perspective: 1000px; }
+    .mem-card { aspect-ratio: 1; position: relative; transform-style: preserve-3d; transition: transform 0.45s; cursor: pointer; }
+    .mem-card.flipped, .mem-card.matched { transform: rotateY(180deg); }
+    .mem-face { position: absolute; inset: 0; border-radius: 14px; display: flex; align-items: center; justify-content: center; backface-visibility: hidden; font-size: 2rem; }
+    .mem-front { background: linear-gradient(135deg, #6366f1, #a855f7); color: rgba(255,255,255,0.6); font-size: 1.4rem; font-weight: 900; }
+    .mem-back { background: #f8fafc; transform: rotateY(180deg); }
+    .mem-card.matched .mem-back { background: #d1fae5; border: 3px solid #10b981; }
+    .quiz-btn { width: 100%; padding: 1rem; margin-bottom: 0.6rem; border-radius: 16px; background: rgba(255,255,255,0.08); border: 2px solid rgba(255,255,255,0.1); color: white; font-size: 1rem; font-weight: 700; text-align: left; cursor: pointer; }
+    .quiz-btn.selected { border-color: #a855f7; background: rgba(168, 85, 247, 0.3); }
+    .quiz-btn.correct { background: #10b981 !important; } .quiz-btn.wrong { background: #ef4444 !important; }
+    .uno-opponents { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-bottom: 1rem; }
+    .uno-opp-badge { background: rgba(0,0,0,0.4); padding: 6px 12px; border-radius: 12px; font-size: 0.85rem; border: 1px solid rgba(255,255,255,0.1); }
+    .uno-opp-badge.active { border-color: var(--gold); color: var(--gold); }
+    .uno-center { display: flex; justify-content: center; align-items: center; gap: 1.5rem; margin: 1.2rem 0; }
+    .uno-card { width: 72px; height: 106px; border-radius: 14px; position: relative; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 1.6rem; color: white; border: 4px solid white; box-shadow: 0 8px 18px rgba(0,0,0,0.5); cursor: pointer; flex-shrink: 0; }
+    .uno-card span { position: relative; z-index: 2; text-shadow: 2px 2px 0 rgba(0,0,0,0.4); }
+    .uno-card.red { background: #ef4444; } .uno-card.blue { background: #3b82f6; } .uno-card.green { background: #10b981; } .uno-card.yellow { background: #f59e0b; }
+    .uno-card.wild { background: conic-gradient(#ef4444 0deg 90deg, #3b82f6 90deg 180deg, #eab308 180deg 270deg, #10b981 270deg 360deg); }
+    .uno-card.deck { background: #1e293b; border-color: #94a3b8; font-size: 0.8rem; text-align: center; }
+    .uno-hand { display: flex; gap: 8px; overflow-x: auto; padding: 15px 5px; }
+    @media (min-width: 640px) { .uno-hand { justify-content: center; flex-wrap: wrap; } }
+    .wild-modal { display: flex; gap: 12px; justify-content: center; margin: 10px 0; background: rgba(0,0,0,0.5); padding: 10px; border-radius: 99px; }
+    .color-btn { width: 40px; height: 40px; border-radius: 50%; border: 3px solid white; cursor: pointer; }
+    #toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #ef4444; color: white; padding: 12px 24px; border-radius: 99px; font-weight: 800; z-index: 999; text-align: center; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">✨ Jogos da Leonor</div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <span id="connStatus" class="status-chip">Offline</span>
+      <button id="voiceBtn" class="voice-pill hidden" onclick="toggleMic()">🎤 Voz Off</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div id="homeScreen" class="glass-panel">
+      <div class="input-group">
+        <label>O teu Nome</label>
+        <input type="text" id="playerName" placeholder="Ex: Leonor" maxlength="15">
+      </div>
+      <div class="input-group">
+        <label>Escolhe um Jogo</label>
+        <div class="game-grid-selector">
+          <div class="game-tile selected" data-game="uno" onclick="selectGameTile(this)"><span class="icon">🃏</span><span class="title">UNO</span></div>
+          <div class="game-tile" data-game="tictactoe" onclick="selectGameTile(this)"><span class="icon">❌⭕</span><span class="title">Jogo do Galo</span></div>
+          <div class="game-tile" data-game="memory" onclick="selectGameTile(this)"><span class="icon">🧠</span><span class="title">Memória</span></div>
+          <div class="game-tile" data-game="quiz" onclick="selectGameTile(this)"><span class="icon">❓</span><span class="title">Quiz</span></div>
+          <div class="game-tile" data-game="rps" onclick="selectGameTile(this)"><span class="icon">✊✋✌️</span><span class="title">Pedra Papel</span></div>
+        </div>
+        <button class="btn" onclick="createRoom()">🚀 Criar Nova Sala</button>
+      </div>
+      <div style="border-top: 1px solid rgba(255,255,255,0.1); padding-top: 1.2rem; margin-top: 1.2rem;">
+        <div class="input-group">
+          <label>Ou Entra com Código</label>
+          <input type="text" id="roomCodeInput" placeholder="Código (4 letras)" maxlength="4" style="text-transform: uppercase; text-align: center; letter-spacing: 4px;">
+        </div>
+        <button class="btn btn-secondary" onclick="joinRoom()">Entrar na Sala</button>
+      </div>
+    </div>
+
+    <div id="lobbyScreen" class="glass-panel hidden">
+      <h2 id="lobbyTitle" style="text-align: center;">Sala de Espera</h2>
+      <div class="code-box" onclick="copyCode()">
+        <p style="font-size: 0.75rem; color: #94a3b8;">CÓDIGO DA SALA (TOCA PARA COPIAR)</p>
+        <span id="displayCode">----</span>
+      </div>
+      <div id="lobbyPlayers" style="margin: 1.2rem 0;"></div>
+      <button id="addBotBtn" class="btn btn-bot hidden" onclick="socket.emit('addBot')">🤖 Adicionar Bot (Jogar Sozinho)</button>
+      <button id="startBtn" class="btn hidden" onclick="socket.emit('startGame')">🔥 Começar Jogo Agora!</button>
+      <p id="waitHostText" style="text-align: center; color: #94a3b8; font-weight: 600;">À espera que o anfitrião inicie...</p>
+    </div>
+
+    <div id="gameScreen" class="glass-panel hidden">
+      <div class="scoreboard" id="scoreboard"></div>
+      <div class="status-banner" id="statusBanner"></div>
+      <div id="gameArea"></div>
+      <div id="postGameArea" class="hidden" style="margin-top: 1.5rem;">
+        <button class="btn" onclick="socket.emit('backToLobby')">🔄 Voltar ao Lobby</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="audioContainer" style="display:none;"></div>
+  <div id="toast" class="hidden"></div>
+
+  <script>
+    const socket = io();
+    let selectedGame = 'uno';
+    let isHost = false;
+    let lastWinner = null;
+
+    socket.on('connect', () => {
+      const chip = document.getElementById('connStatus');
+      chip.innerText = 'Online';
+      chip.classList.add('online');
+    });
+    socket.on('disconnect', () => {
+      const chip = document.getElementById('connStatus');
+      chip.innerText = 'Offline';
+      chip.classList.remove('online');
+    });
+
+    function selectGameTile(el) {
+      document.querySelectorAll('.game-tile').forEach(t => t.classList.remove('selected'));
+      el.classList.add('selected');
+      selectedGame = el.dataset.game;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.innerText = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 3000);
+    }
+
+    function copyCode() {
+      const code = document.getElementById('displayCode').innerText;
+      if (navigator.clipboard) navigator.clipboard.writeText(code).catch(() => {});
+      showToast('Código ' + code + ' copiado!');
+    }
+
+    let localStream = null, isMuted = true;
+    const peers = {}, rtcConfig = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+
+    async function setupVoice() {
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+        localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        localStream.getAudioTracks()[0].enabled = false;
+        document.getElementById('voiceBtn').classList.remove('hidden');
+      } catch (e) {}
+    }
+
+    function toggleMic() {
+      if (!localStream) return showToast('Microfone indisponível!');
+      isMuted = !isMuted;
+      localStream.getAudioTracks()[0].enabled = !isMuted;
+      const btn = document.getElementById('voiceBtn');
+      btn.innerText = isMuted ? '🎤 Voz Off' : '🔊 Voz Ativa';
+      btn.classList.toggle('active', !isMuted);
+    }
+
+    function createPeer(id) {
+      const pc = new RTCPeerConnection(rtcConfig);
+      peers[id] = pc;
+      if (localStream) localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+      pc.onicecandidate = e => { if (e.candidate) socket.emit('webrtcIceCandidate', { to: id, candidate: e.candidate }); };
+      pc.ontrack = e => {
+        let a = document.getElementById('aud-' + id);
+        if (!a) { a = document.createElement('audio'); a.id = 'aud-' + id; a.autoplay = true; document.getElementById('audioContainer').appendChild(a); }
+        a.srcObject = e.streams[0];
+      };
+      return pc;
+    }
+
+    socket.on('userConnectedVoice', async id => {
+      try { const pc = createPeer(id); const offer = await pc.createOffer(); await pc.setLocalDescription(offer); socket.emit('webrtcOffer', { to: id, offer }); } catch (e) {}
+    });
+    socket.on('webrtcOffer', async ({ from, offer }) => {
+      try { const pc = createPeer(from); await pc.setRemoteDescription(new RTCSessionDescription(offer)); const answer = await pc.createAnswer(); await pc.setLocalDescription(answer); socket.emit('webrtcAnswer', { to: from, answer }); } catch (e) {}
+    });
+    socket.on('webrtcAnswer', async ({ from, answer }) => { if (peers[from]) await peers[from].setRemoteDescription(new RTCSessionDescription(answer)).catch(()=>{}); });
+    socket.on('webrtcIceCandidate', async ({ from, candidate }) => { if (peers[from]) await peers[from].addIceCandidate(new RTCIceCandidate(candidate)).catch(()=>{}); });
+    socket.on('userDisconnectedVoice', id => { if (peers[id]) { peers[id].close(); delete peers[id]; } document.getElementById('aud-' + id)?.remove(); });
+
+    function createRoom() {
+      const name = document.getElementById('playerName').value.trim();
+      if (!name) return showToast('Escreve o teu nome primeiro!');
+      socket.emit('createRoom', { playerName: name, gameType: selectedGame });
+      setupVoice();
+    }
+
+    function joinRoom() {
+      const name = document.getElementById('playerName').value.trim();
+      const code = document.getElementById('roomCodeInput').value.trim();
+      if (!name || !code) return showToast('Preenche o nome e o código!');
+      socket.emit('joinRoom', { playerName: name, roomCode: code });
+      setupVoice();
+    }
+
+    socket.on('errorMsg', msg => showToast(msg));
+    const gameLabels = { uno: '🃏 UNO', tictactoe: '❌⭕ Jogo do Galo', memory: '🧠 Memória', quiz: '❓ Quiz', rps: '✊✋✌️ Pedra Papel Tesoura' };
+
+    socket.on('roomJoined', room => { document.getElementById('homeScreen').classList.add('hidden'); renderLobby(room); });
+    socket.on('roomUpdated', room => { document.getElementById('gameScreen').classList.add('hidden'); renderLobby(room); });
+
+    function renderLobby(room) {
+      lastWinner = null;
+      document.getElementById('lobbyScreen').classList.remove('hidden');
+      document.getElementById('lobbyTitle').innerText = gameLabels[room.gameType];
+      document.getElementById('displayCode').innerText = room.code;
+      isHost = room.players[0].id === socket.id;
+      document.getElementById('startBtn').classList.toggle('hidden', !isHost);
+      document.getElementById('addBotBtn').classList.toggle('hidden', !isHost);
+      document.getElementById('waitHostText').classList.toggle('hidden', isHost);
+      document.getElementById('lobbyPlayers').innerHTML = room.players.map((p, i) => `
+        <div class="player-card">
+          <span>${p.name} ${p.id === socket.id ? '(Tu)' : ''}</span>
+          <span style="color:#c084fc;font-size:0.85rem;">${i === 0 ? '👑 Anfitrião' : (p.isBot ? '🤖 Bot' : '🎮 Jogador')}</span>
+        </div>`).join('');
+    }
+
+    function celebrateWin(w) {
+      if (w && w !== 'Empate' && lastWinner !== w) {
+        lastWinner = w;
+        if (typeof confetti === 'function') confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
+      }
+    }
+
+    socket.on('gameState', room => {
+      document.getElementById('lobbyScreen').classList.add('hidden');
+      document.getElementById('gameScreen').classList.remove('hidden');
+      document.getElementById('scoreboard').innerHTML = room.players.map((p, idx) => `
+        <div class="player-badge ${room.state?.turnIndex === idx ? 'turn' : ''}">${p.name}: ${p.score}</div>`).join('');
+      const banner = document.getElementById('statusBanner');
+      const area = document.getElementById('gameArea');
+      const post = document.getElementById('postGameArea');
+      post.classList.add('hidden');
+
+      if (room.gameType === 'tictactoe') renderTTT(room, banner, area, post);
+      else if (room.gameType === 'rps') renderRPS(room, banner, area, post);
+      else if (room.gameType === 'memory') renderMem(room, banner, area, post);
+      else if (room.gameType === 'quiz') renderQuiz(room, banner, area, post);
+      else if (room.gameType === 'uno') renderUno(room, banner, area, post);
+    });
+
+    function renderTTT(room, banner, area, post) {
+      const s = room.state, myIdx = room.players.findIndex(p => p.id === socket.id);
+      if (s.winner) { banner.innerText = s.winner === 'Empate' ? '🤝 Empate!' : `🏆 ${s.winner} Venceu!`; celebrateWin(s.winner); if (isHost) post.classList.remove('hidden'); }
+      else banner.innerText = s.turnIndex === myIdx ? '👉 A tua vez!' : `Vez de ${room.players[s.turnIndex].name}`;
+      area.innerHTML = `<div class="ttt-board">` + s.board.map((c, i) => `<div class="ttt-cell ${c || ''} ${s.winLine?.includes(i) ? 'win' : ''}" onclick="socket.emit('tttMove', ${i})">${c || ''}</div>`).join('') + `</div>`;
+    }
+
+    function renderRPS(room, banner, area, post) {
+      const s = room.state, icons = { rock: '✊', paper: '✋', scissors: '✌️' };
+      if (s.roundResult) {
+        banner.innerText = s.roundResult.text;
+        area.innerHTML = `<div style="display:flex;justify-content:space-around;text-align:center;font-size:4.5rem;margin:1.5rem 0;"><div>${icons[s.roundResult.p1Choice]}<div style="font-size:1rem;">${room.players[0].name}</div></div><div>${icons[s.roundResult.p2Choice]}<div style="font-size:1rem;">${room.players[1].name}</div></div></div>`;
+        if (isHost) post.classList.remove('hidden');
+      } else {
+        banner.innerText = s.choices[socket.id] ? '⏳ À espera do adversário...' : 'Escolhe a tua arma!';
+        area.innerHTML = `<div class="rps-arena"><button class="rps-choice" onclick="socket.emit('rpsChoice', 'rock')">✊</button><button class="rps-choice" onclick="socket.emit('rpsChoice', 'paper')">✋</button><button class="rps-choice" onclick="socket.emit('rpsChoice', 'scissors')">✌️</button></div>`;
+      }
+    }
+
+    function renderMem(room, banner, area, post) {
+      const s = room.state, myIdx = room.players.findIndex(p => p.id === socket.id);
+      if (s.cards.every(c => c.matched)) {
+        const top = [...room.players].sort((a,b) => b.score - a.score)[0];
+        banner.innerText = `🏆 Fim! ${top.name} venceu!`; celebrateWin(top.name); if (isHost) post.classList.remove('hidden');
+      } else banner.innerText = s.turnIndex === myIdx ? '👉 Vira 2 cartas!' : `Vez de ${room.players[s.turnIndex].name}`;
+      area.innerHTML = `<div class="mem-grid">` + s.cards.map((c, i) => `<div class="mem-card ${c.flipped ? 'flipped' : ''} ${c.matched ? 'matched' : ''}" onclick="socket.emit('memoryFlip', ${i})"><div class="mem-face mem-front">?</div><div class="mem-face mem-back">${c.emoji}</div></div>`).join('') + `</div>`;
+    }
+
+    function renderQuiz(room, banner, area, post) {
+      const s = room.state;
+      if (room.status === 'finished') {
+        const top = [...room.players].sort((a,b) => b.score - a.score)[0];
+        banner.innerText = `🏆 Campeão: ${top.name}!`; celebrateWin(top.name); area.innerHTML = ''; if (isHost) post.classList.remove('hidden'); return;
+      }
+      const q = s.questions[s.currentQ], myAns = s.answers[socket.id];
+      banner.innerText = `Pergunta ${s.currentQ + 1} / ${s.questions.length}`;
+      area.innerHTML = `<h3 style="text-align:center;margin-bottom:1.2rem;">${q.q}</h3>` + q.options.map((opt, i) => {
+        let cls = 'quiz-btn';
+        if (s.showResult) { if (i === q.a) cls += ' correct'; else if (i === myAns) cls += ' wrong'; }
+        else if (i === myAns) cls += ' selected';
+        return `<button class="${cls}" onclick="socket.emit('quizAnswer', ${i})">${opt}</button>`;
+      }).join('');
+    }
+
+    let wildCardIdx = null;
+    function renderUno(room, banner, area, post) {
+      const s = room.state, myIdx = room.players.findIndex(p => p.id === socket.id), topCard = s.discardPile[s.discardPile.length - 1];
+      const colorsPt = { red: '🔴 Vermelho', blue: '🔵 Azul', green: '🟢 Verde', yellow: '🟡 Amarelo' };
+      if (s.winner) { banner.innerText = `🎉 ${s.winner} Ganhou o UNO!`; celebrateWin(s.winner); if (isHost) post.classList.remove('hidden'); }
+      else banner.innerText = (s.turnIndex === myIdx ? '👉 A TUA VEZ!' : `Vez de ${room.players[s.turnIndex].name}`) + ` • ${colorsPt[s.currentColor]}`;
+      area.innerHTML = `
+        <div class="uno-opponents">${s.otherPlayersInfo.map(o => `<div class="uno-opp-badge ${o.isTurn ? 'active' : ''}">${o.name}: <b>${o.count}</b> 🃏</div>`).join('')}</div>
+        <div class="uno-center">
+          <div class="uno-card deck" onclick="socket.emit('unoDrawCard')"><span>COMPRAR</span></div>
+          <div class="uno-card ${s.currentColor}"><span>${unoSym(topCard.value)}</span></div>
+        </div>
+        <div id="wildBox" class="wild-modal hidden">
+          <div class="color-btn" style="background:#ef4444" onclick="pickWild('red')"></div>
+          <div class="color-btn" style="background:#3b82f6" onclick="pickWild('blue')"></div>
+          <div class="color-btn" style="background:#10b981" onclick="pickWild('green')"></div>
+          <div class="color-btn" style="background:#f59e0b" onclick="pickWild('yellow')"></div>
+        </div>
+        <div class="uno-hand">${s.myHand.map((c, i) => `<div class="uno-card ${c.color}" onclick="clickUnoCard(${i}, '${c.color}')"><span>${unoSym(c.value)}</span></div>`).join('')}</div>`;
+    }
+    function unoSym(v) { return v === 'skip' ? '🚫' : v === 'reverse' ? '🔄' : v === 'wild' ? '🌈' : v; }
+    function clickUnoCard(i, color) { if (color === 'wild') { wildCardIdx = i; document.getElementById('wildBox').classList.remove('hidden'); } else socket.emit('unoPlayCard', { cardIndex: i }); }
+    function pickWild(c) { if (wildCardIdx !== null) { socket.emit('unoPlayCard', { cardIndex: wildCardIdx, chosenColor: c }); wildCardIdx = null; } }
+  </script>
+</body>
+</html>
